@@ -1,85 +1,47 @@
-const fs = require('node:fs/promises');
 const { setTimeout } = require('node:timers/promises');
-const path = require('node:path');
-
-const dataPath = path.join(__dirname, '../db/data.json');
-
-// Read JSON file
-async function readCharacters() {
-  const raw = await fs.readFile(dataPath, 'utf8');
-  return JSON.parse(raw);
-}
-
- // Override existing file content with new
-async function writeCharacters(data) {
-  await fs.writeFile(dataPath, JSON.stringify(data, null, 2));
-}
+const { Prisma } = require('@prisma/client');
+const prisma = require('../db/db');
 
 async function getAllCharacters() {
-  const data = await readCharacters();
-  return data.characters;
+  return prisma.character.findMany();
 }
 
 async function getCharacterById(id) {
-  const data = await readCharacters();
-  return data.characters.find(char => char.id === id);
+  return prisma.character.findUnique({ where: { id } });
 }
 
 async function getCharacterByIdSlowed(id) {
   await setTimeout(60_000);
-  const data = await readCharacters();
-  return data.characters.find(char => char.id === id);
+  return prisma.character.findUnique({ where: { id } });
 }
 
 async function createCharacter({ name, profession, race }) {
-  const data = await readCharacters();
-
-  const character = {
-    id: data.characters.length + 1,
-    name,
-    profession,
-    race
-  };
-
-  data.characters.push(character);
-
-  await writeCharacters(data);
-
-  return character;
+  return prisma.character.create({ data: { name, profession, race } });
 }
 
 async function updateCharacter(id, { name, profession, race }) {
-  const data = await readCharacters();
-
-  const index = data.characters.findIndex(char => char.id === id);
-  if (index === -1) {
-    return null;
+  try {
+    return await prisma.character.update({
+      where: { id },
+      data: { name, profession, race }
+    });
+  } catch (err) {
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2025') {
+      return null;
+    }
+    throw err;
   }
-
-  // Update the existing object without changing its position
-  data.characters[index] = {
-    ...data.characters[index],
-    name,
-    profession,
-    race
-  };
-
-  await writeCharacters(data);
-  return data.characters[index];
 }
 
 async function deleteCharacter(id) {
-  const data = await readCharacters();
-
-  const index = data.characters.findIndex(char => char.id === id);
-  if (index === -1) {
-    return false;
+  try {
+    return await prisma.character.delete({ where: { id } });
+  } catch (err) {
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2025') {
+      return false;
+    }
+    throw err;
   }
-
-  const deleted = data.characters.splice(index, 1)[0];
-
-  await writeCharacters(data);
-  return deleted;
 }
 
 module.exports = {

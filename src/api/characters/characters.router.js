@@ -3,6 +3,7 @@ const router = express.Router();
 const charactersRepository = require('../../repository/characters.repository');
 const authMiddleware = require('../../middleware/auth.middleware');
 const { publishEvent } = require('../../config/rabbitmq.config');
+const { asyncHandler } = require('../../middleware/error.middleware');
 
 // Publish a character event without letting RabbitMQ outages affect the API response
 function publishCharacterEvent(routingKey, character) {
@@ -17,15 +18,15 @@ require('./characters.swagger');
 /**
  * GET /api/characters
 */
-router.get('/', async (req, res) => {
+router.get('/', asyncHandler(async (req, res) => {
   const characters = await charactersRepository.getAllCharacters();
   return res.send(characters);
-});
+}));
 
 /**
  * GET /api/characters/:id
 */
-router.get('/:id', async (req, res) => {
+router.get('/:id', asyncHandler(async (req, res) => {
   const charId = parseInt(req.params.id, 10);
 
   if (!charId || charId < 1) {
@@ -39,13 +40,13 @@ router.get('/:id', async (req, res) => {
   }
 
   res.send(character);
-});
+}));
 
 
 /**
  * GET /api/characters/:id/slow
 */
-router.get('/:id/slow', async (req, res) => {
+router.get('/:id/slow', asyncHandler(async (req, res) => {
 
   const charId = parseInt(req.params.id, 10);
 
@@ -61,12 +62,12 @@ router.get('/:id/slow', async (req, res) => {
   }
 
   res.send(character);
-});
+}));
 
 /**
  * POST /api/characters/new
 */
-router.post('/new', authMiddleware, async (req, res) => {
+router.post('/new', authMiddleware, asyncHandler(async (req, res) => {
 
   if (!req.body) {
     return res.status(400).send({ status: 400, message: 'Invalid create request!' });
@@ -75,12 +76,12 @@ router.post('/new', authMiddleware, async (req, res) => {
   const newCharacter = await charactersRepository.createCharacter(req.body);
   publishCharacterEvent('characters.created', newCharacter);
   res.status(201).send(newCharacter);
-});
+}));
 
 /**
  * PUT /api/characters/update/:id
 */
-router.put('/update/:id', authMiddleware, async (req, res) => {
+router.put('/update/:id', authMiddleware, asyncHandler(async (req, res) => {
   const charId = parseInt(req.params.id, 10);
 
   if (!charId || charId < 1) {
@@ -99,12 +100,12 @@ router.put('/update/:id', authMiddleware, async (req, res) => {
 
   publishCharacterEvent('characters.updated', updatedCharacter);
   res.send(updatedCharacter);
-});
+}));
 
 /**
  * DELETE /api/characters/delete/:id
 */
-router.delete('/delete/:id', authMiddleware, async (req, res) => {
+router.delete('/delete/:id', authMiddleware, asyncHandler(async (req, res) => {
   const charId = parseInt(req.params.id, 10);
 
   if (!charId || charId < 1) {
@@ -119,7 +120,7 @@ router.delete('/delete/:id', authMiddleware, async (req, res) => {
 
   publishCharacterEvent('characters.deleted', deletedCharacter);
   return res.send({ status: 200, message: 'Character deleted successfully!' });
-});
+}));
 
 /**
  * GET /api/characters/test/not-allowed
@@ -135,7 +136,7 @@ router.get('/test/not-allowed', (req, res) => {
 /**
  * PUT /api/characters/update/:id/broken
 */
-router.put('/update/:id/broken', authMiddleware, async (req, res) => {
+router.put('/update/:id/broken', authMiddleware, asyncHandler(async (req, res) => {
 
   // random response
   const oneOrZero = (Math.random() >= 0.5) ? 1 : 0;
@@ -167,7 +168,7 @@ router.put('/update/:id/broken', authMiddleware, async (req, res) => {
 
   publishCharacterEvent('characters.updated', updatedCharacter);
   res.send(updatedCharacter);
-});
+}));
 
 
 module.exports = router;

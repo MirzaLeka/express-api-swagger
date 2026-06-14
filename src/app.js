@@ -6,6 +6,8 @@ const swaggerUi = require('swagger-ui-express');
 const swaggerConfig = require('./config/swagger.config');
 const { httpLogger } = require('./config/logger.config');
 const { startCharactersWorker } = require('./api/characters/characters.worker');
+const { errorHandler } = require('./middleware/error.middleware');
+require('./db/db');
 
 const swaggerSpec = swaggerJsdoc(swaggerConfig);
 const helmetConfig = require('./config/helmet.config')
@@ -20,6 +22,7 @@ app
   .use('/api/characters', require('./api/characters/characters.router')) // Loading routes
   .use('/api/logs', require('./api/logs/logs.router'))
   .use('/api/health', require('./api/health/health.router'))
+  .use(errorHandler) // Centralized error handling - must be last
 
   .listen(PORT, () => {
   console.log(`Server has started on port ${PORT}!`);

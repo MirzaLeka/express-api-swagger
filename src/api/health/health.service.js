@@ -1,6 +1,7 @@
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const { getChannel } = require('../../config/rabbitmq.config');
+const prisma = require('../../db/db');
 
 // Checks that the data file exists and has the expected shape
 async function checkDataFile() {
@@ -35,7 +36,18 @@ async function checkRabbitMQ() {
   }
 }
 
+// Checks that a database connection can be established
+async function checkDatabase() {
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: err.message };
+  }
+}
+
 module.exports = {
   checkDataFile,
-  checkRabbitMQ
+  checkRabbitMQ,
+  checkDatabase
 };
