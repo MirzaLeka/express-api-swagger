@@ -5,6 +5,7 @@ const helmet = require('helmet');
 const swaggerUi = require('swagger-ui-express');
 const swaggerConfig = require('./config/swagger.config');
 const { httpLogger } = require('./config/logger.config');
+const { startCharactersWorker } = require('./api/characters/characters.worker');
 
 const swaggerSpec = swaggerJsdoc(swaggerConfig);
 const helmetConfig = require('./config/helmet.config')
@@ -22,4 +23,5 @@ app
 
   .listen(PORT, () => {
   console.log(`Server has started on port ${PORT}!`);
+  startCharactersWorker();
 });

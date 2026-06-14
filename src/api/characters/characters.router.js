@@ -2,6 +2,14 @@ const express = require('express');
 const router = express.Router();
 const charactersRepository = require('../../repository/characters.repository');
 const authMiddleware = require('../../middleware/auth.middleware');
+const { publishEvent } = require('../../config/rabbitmq.config');
+
+// Publish a character event without letting RabbitMQ outages affect the API response
+function publishCharacterEvent(routingKey, character) {
+  publishEvent(routingKey, character).catch((err) => {
+    console.error(`Failed to publish ${routingKey} event:`, err.message);
+  });
+}
 
 // Swagger docs for this router
 require('./characters.swagger');
@@ -65,6 +73,7 @@ router.post('/new', authMiddleware, async (req, res) => {
   }
 
   const newCharacter = await charactersRepository.createCharacter(req.body);
+  publishCharacterEvent('characters.created', newCharacter);
   res.status(201).send(newCharacter);
 });
 
@@ -88,6 +97,7 @@ router.put('/update/:id', authMiddleware, async (req, res) => {
     return res.status(404).send({ status: 404, message: 'Character not found!' });
   }
 
+  publishCharacterEvent('characters.updated', updatedCharacter);
   res.send(updatedCharacter);
 });
 
@@ -107,6 +117,7 @@ router.delete('/delete/:id', authMiddleware, async (req, res) => {
     return res.status(404).send({ status: 404, message: 'Character not found!' });
   }
 
+  publishCharacterEvent('characters.deleted', deletedCharacter);
   return res.send({ status: 200, message: 'Character deleted successfully!' });
 });
 
@@ -154,6 +165,7 @@ router.put('/update/:id/broken', authMiddleware, async (req, res) => {
     return res.status(404).send({ status: 404, message: 'Character not found!' });
   }
 
+  publishCharacterEvent('characters.updated', updatedCharacter);
   res.send(updatedCharacter);
 });
 

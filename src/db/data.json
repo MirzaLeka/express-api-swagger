@@ -29,6 +29,18 @@
       "name": "Pikachu",
       "profession": "Pet",
       "race": "Pokemon"
+    },
+    {
+      "id": 6,
+      "name": "string",
+      "profession": "string",
+      "race": "string"
+    },
+    {
+      "id": 7,
+      "name": "Max",
+      "profession": "F1",
+      "race": "Human"
     }
   ]
 }
