@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const fs = require('node:fs/promises');
 const path = require('node:path');
+const { asyncHandler } = require('../../middleware/error.middleware');
 
 // Swagger docs for this router
 require('./logs.swagger');
@@ -9,19 +10,15 @@ require('./logs.swagger');
 /**
  * GET /api/logs/today
 */
-router.get('/today', async (req, res) => {
-  try {
-    const logPath = path.join(__dirname, '../../logs/access.log');
-    const raw = await fs.readFile(logPath, 'utf8');
+router.get('/today', asyncHandler(async (req, res) => {
+  const logPath = path.join(__dirname, '../../logs/access.log');
+  const raw = await fs.readFile(logPath, 'utf8');
 
-    const lines = raw.split('\n').filter(Boolean);
-    const parsed = lines.map(parseLogLine).filter(Boolean);
+  const lines = raw.split('\n').filter(Boolean);
+  const parsed = lines.map(parseLogLine).filter(Boolean);
 
-    res.send(parsed);
-  } catch (err) {
-    res.status(500).send({ status: 500, message: 'Could not read logs', err });
-  }
-});
+  res.send(parsed);
+}));
 
 // parse access.log records into objects
 function parseLogLine(line) {

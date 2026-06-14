@@ -93,6 +93,9 @@
  *                     rabbitmq:
  *                       type: string
  *                       example: OK
+ *                     database:
+ *                       type: string
+ *                       example: OK
  *                 charactersCount:
  *                   type: integer
  *                   example: 12
@@ -126,6 +129,9 @@
  *                     rabbitmq:
  *                       type: string
  *                       example: ERROR
+ *                     database:
+ *                       type: string
+ *                       example: OK
  *                 error:
  *                   type: string
  *                   example: connect ECONNREFUSED rabbitmq:5672

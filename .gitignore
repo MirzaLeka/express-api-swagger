@@ -38,7 +38,5 @@ coverage/
 *.swp
 
 # claude
-CLAUDE.md
-specs/*
-how-swagger-works.md
-migration.md
+/specs/users/*
+/src/generated/prisma

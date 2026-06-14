@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
-const { checkDataFile, checkRabbitMQ } = require('./health.service');
+const { checkDataFile, checkRabbitMQ, checkDatabase } = require('./health.service');
+const { asyncHandler } = require('../../middleware/error.middleware');
 
 // Swagger docs for this router
 require('./health.swagger');
@@ -8,7 +9,7 @@ require('./health.swagger');
 /**
  * GET /api/health/live
 */
-router.get('/live', async (req, res) => {
+router.get('/live', asyncHandler(async (req, res) => {
   const dataFile = await checkDataFile();
 
   if (!dataFile.ok) {
@@ -28,28 +29,30 @@ router.get('/live', async (req, res) => {
     uptimeSeconds: process.uptime(),
     charactersCount: dataFile.charactersCount
   });
-});
+}));
 
 /**
  * GET /api/health/ready
 */
-router.get('/ready', async (req, res) => {
-  const [dataFile, rabbitmq] = await Promise.all([
+router.get('/ready', asyncHandler(async (req, res) => {
+  const [dataFile, rabbitmq, database] = await Promise.all([
     checkDataFile(),
-    checkRabbitMQ()
+    checkRabbitMQ(),
+    checkDatabase()
   ]);
 
   const checks = {
     dataFile: dataFile.ok ? 'OK' : 'ERROR',
-    rabbitmq: rabbitmq.ok ? 'OK' : 'ERROR'
+    rabbitmq: rabbitmq.ok ? 'OK' : 'ERROR',
+    database: database.ok ? 'OK' : 'ERROR'
   };
 
-  if (!dataFile.ok || !rabbitmq.ok) {
+  if (!dataFile.ok || !rabbitmq.ok || !database.ok) {
     return res.status(503).send({
       status: 'ERROR',
       message: 'Service not ready',
       checks,
-      error: dataFile.error || rabbitmq.error,
+      error: dataFile.error || rabbitmq.error || database.error,
       timestamp: new Date().toISOString(),
       uptimeSeconds: process.uptime(),
     });
@@ -63,6 +66,6 @@ router.get('/ready', async (req, res) => {
     uptimeSeconds: process.uptime(),
     charactersCount: dataFile.charactersCount
   });
-});
+}));
 
 module.exports = router;
